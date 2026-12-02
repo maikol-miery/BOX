@@ -125,8 +125,11 @@ onMounted(() => {
                   {{ activo.estado }}
                 </UBadge>
               </div>
-              <p class="text-sm text-zinc-600 dark:text-zinc-300 mt-1">
-                Custodio: <strong class="text-zinc-950 dark:text-white">{{ activo.usuario_custodio }}</strong> • Departamento: <strong class="text-cobalto-600 dark:text-cobalto-400">{{ activo.departamento }}</strong>
+              <p class="text-sm text-zinc-600 dark:text-zinc-300 mt-1 flex flex-wrap items-center gap-1.5">
+                <span>Custodio:</span>
+                <strong v-if="activo.usuario_custodio" class="text-zinc-950 dark:text-white">{{ activo.usuario_custodio }}</strong>
+                <UBadge v-else color="gray" variant="subtle" size="xs">Uso Compartido (Área)</UBadge>
+                <span>• Departamento: <strong class="text-cobalto-600 dark:text-cobalto-400">{{ activo.departamento }}</strong></span>
               </p>
             </div>
           </div>

@@ -7,6 +7,7 @@ import enrutadorMantenimientos from './rutasMantenimientos.js';
 import enrutadorInsumos from './rutasInsumos.js';
 import enrutadorPrestamos from './rutasPrestamos.js';
 import enrutadorResiduos from './rutasResiduos.js';
+import enrutadorConsumibles from './rutasConsumibles.js';
 import {
   requerirAutenticacion,
   requerirPermisoModulo
@@ -43,5 +44,6 @@ enrutadorPrincipal.use('/mantenimientos', ...protegerModulo('mantenimientos'), e
 enrutadorPrincipal.use('/insumos', ...protegerModulo('insumos'), enrutadorInsumos);
 enrutadorPrincipal.use('/prestamos', ...protegerModulo('prestamos'), enrutadorPrestamos);
 enrutadorPrincipal.use('/residuos', ...protegerModulo('residuos'), enrutadorResiduos);
+enrutadorPrincipal.use('/consumibles', ...protegerModulo('activos'), enrutadorConsumibles);
 
 export default enrutadorPrincipal;

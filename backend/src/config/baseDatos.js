@@ -68,6 +68,20 @@ export const conectarBaseDatos = async () => {
     await conexionBaseDatos.authenticate();
     console.log('✅ [Box - PostgreSQL]: Conexión establecida correctamente con la base de datos.');
     await conexionBaseDatos.sync();
+    await conexionBaseDatos.query(`
+      DO $$
+      BEGIN
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'activos' AND column_name = 'tipo_activo') THEN
+          ALTER TABLE activos ALTER COLUMN tipo_activo TYPE VARCHAR(60) USING tipo_activo::text;
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'activos' AND column_name = 'usuario_custodio') THEN
+          ALTER TABLE activos ALTER COLUMN usuario_custodio DROP NOT NULL;
+        END IF;
+        IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'insumos') THEN
+          ALTER TABLE insumos ADD COLUMN IF NOT EXISTS tipo_insumo VARCHAR(40) NOT NULL DEFAULT 'TÓNER';
+        END IF;
+      END $$;
+    `);
     console.log('✅ [Box - Sequelize]: Modelos y tablas sincronizados correctamente.');
   } catch (error) {
     console.error('❌ [Box - Error de Base de Datos]: No se pudo conectar a PostgreSQL:', error.message);

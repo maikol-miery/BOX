@@ -16,9 +16,12 @@ const insumoAEliminar = ref(null);
 const cantidadAReponer = ref(1);
 const impresoraCompatibleSelector = ref(undefined);
 const guardando = ref(false);
+const menuTiposInsumoAbierto = ref(false);
+const tiposInsumoSugeridos = ['TÓNER', 'TINTA', 'DRUM'];
 
 const formularioInsumo = reactive({
   codigo_referencia: '',
+  tipo_insumo: 'TÓNER',
   nombre_descripcion: '',
   marca: 'HP',
   modelos_compatibles: '',
@@ -26,6 +29,18 @@ const formularioInsumo = reactive({
   cantidad_actual: 4,
   cantidad_minima: 2
 });
+
+const seleccionarTipoInsumo = (tipo) => {
+  formularioInsumo.tipo_insumo = tipo;
+  menuTiposInsumoAbierto.value = false;
+};
+
+const cerrarMenuTiposInsumoConRetardo = () => {
+  formularioInsumo.tipo_insumo = String(formularioInsumo.tipo_insumo || '').trim().toUpperCase();
+  setTimeout(() => {
+    menuTiposInsumoAbierto.value = false;
+  }, 150);
+};
 
 const formularioEntrega = reactive({
   insumo_id: undefined,
@@ -216,10 +231,10 @@ onMounted(() => {
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
         <h1 class="text-2xl font-extrabold text-zinc-950 dark:text-white">
-          Control de Insumos de Impresión (Tóners y Cartuchos)
+          Control de Insumos de Impresión
         </h1>
         <p class="text-sm text-zinc-500 dark:text-zinc-400">
-          Catálogo por código (W2020A, CF230A, CRG137), alerta de stock mínimo y reemplazo vinculado a impresoras
+          Catálogo por código de referencia (tóners, tintas y drums), alerta de stock mínimo y reemplazo vinculado a impresoras
         </p>
       </div>
 
@@ -228,7 +243,7 @@ onMounted(() => {
           color="gray"
           variant="soft"
           icon="i-heroicons-plus"
-          label="Nuevo Modelo de Tóner"
+          label="Nuevo Insumo"
           @click="modalNuevoInsumo = true"
         />
         <UButton
@@ -252,12 +267,17 @@ onMounted(() => {
             <span class="font-mono font-extrabold text-lg text-zinc-950 dark:text-white">
               {{ insumo.codigo_referencia }}
             </span>
-            <span
-              class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border"
-              :class="estiloColorToner[insumo.color]"
-            >
-              {{ insumo.color }}
-            </span>
+            <div class="flex items-center gap-1.5">
+              <UBadge color="primary" variant="subtle" size="xs" class="font-bold">
+                {{ insumo.tipo_insumo || 'TÓNER' }}
+              </UBadge>
+              <span
+                class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border"
+                :class="estiloColorToner[insumo.color]"
+              >
+                {{ insumo.color }}
+              </span>
+            </div>
           </div>
 
           <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
@@ -310,7 +330,7 @@ onMounted(() => {
     <!-- Historial de Reemplazos en Impresoras -->
     <UCard>
       <template #header>
-        <h3 class="font-bold text-zinc-950 dark:text-white">Historial de Reemplazos de Tóner por Impresora</h3>
+        <h3 class="font-bold text-zinc-950 dark:text-white">Historial de Reemplazos por Impresora</h3>
       </template>
 
       <div class="overflow-x-auto">
@@ -318,7 +338,7 @@ onMounted(() => {
           <thead>
             <tr class="border-b border-zinc-200 dark:border-zinc-800 text-xs uppercase text-cobalto-600 dark:text-cobalto-400">
               <th class="py-3 px-3">Fecha</th>
-              <th class="py-3 px-3">Tóner Entregado</th>
+              <th class="py-3 px-3">Insumo Entregado</th>
               <th class="py-3 px-3">Impresora Destino</th>
               <th class="py-3 px-3">Departamento / Receptor</th>
               <th class="py-3 px-3">Cant.</th>
@@ -331,7 +351,12 @@ onMounted(() => {
                 {{ new Date(entrega.fecha_entrega).toLocaleString() }}
               </td>
               <td class="py-3 px-3 font-bold text-zinc-950 dark:text-white">
-                {{ entrega.insumo?.codigo_referencia }} ({{ entrega.insumo?.color }})
+                <span class="inline-flex items-center gap-1.5">
+                  <UBadge color="primary" variant="subtle" size="xs">
+                    {{ entrega.insumo?.tipo_insumo || 'TÓNER' }}
+                  </UBadge>
+                  <span>{{ entrega.insumo?.codigo_referencia }} ({{ entrega.insumo?.color }})</span>
+                </span>
               </td>
               <td class="py-3 px-3 text-cobalto-600 dark:text-cobalto-400 font-mono">
                 {{ entrega.impresora?.codigo }} — {{ entrega.impresora?.modelo }}
@@ -358,12 +383,53 @@ onMounted(() => {
     <UModal v-model="modalNuevoInsumo">
       <UCard>
         <template #header>
-          <h3 class="font-bold text-zinc-950 dark:text-white">Registrar Tóner o Cartucho en Catálogo</h3>
+          <h3 class="font-bold text-zinc-950 dark:text-white">Registrar Insumo de Impresión en Catálogo</h3>
         </template>
         <form class="space-y-4" @submit.prevent="guardarInsumo">
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <UFormGroup label="Tipo de Insumo" required>
+              <div class="relative">
+                <div class="flex gap-1">
+                  <UInput
+                    v-model="formularioInsumo.tipo_insumo"
+                    placeholder="TÓNER, TINTA, DRUM..."
+                    class="uppercase flex-1"
+                    @focus="menuTiposInsumoAbierto = true"
+                    @input="formularioInsumo.tipo_insumo = formularioInsumo.tipo_insumo.toUpperCase(); menuTiposInsumoAbierto = true"
+                    @blur="cerrarMenuTiposInsumoConRetardo"
+                  />
+                  <UButton
+                    type="button"
+                    color="gray"
+                    variant="soft"
+                    icon="i-heroicons-chevron-down"
+                    aria-label="Mostrar tipos de insumo"
+                    @mousedown.prevent="menuTiposInsumoAbierto = !menuTiposInsumoAbierto"
+                  />
+                </div>
+                <div
+                  v-if="menuTiposInsumoAbierto"
+                  class="absolute left-0 right-0 mt-1 z-50 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-lg py-1"
+                >
+                  <button
+                    v-for="tipo in tiposInsumoSugeridos"
+                    :key="tipo"
+                    type="button"
+                    class="w-full text-left px-3 py-1.5 text-xs font-medium hover:bg-cobalto-50 dark:hover:bg-cobalto-500/20 text-zinc-800 dark:text-zinc-200 flex items-center justify-between"
+                    @mousedown.prevent="seleccionarTipoInsumo(tipo)"
+                  >
+                    <span>{{ tipo }}</span>
+                    <UIcon
+                      v-if="formularioInsumo.tipo_insumo === tipo"
+                      name="i-heroicons-check"
+                      class="w-3.5 h-3.5 text-cobalto-500"
+                    />
+                  </button>
+                </div>
+              </div>
+            </UFormGroup>
             <UFormGroup label="Código Referencia" required>
-              <UInput v-model="formularioInsumo.codigo_referencia" placeholder="Ej: W2020A, CF230A" class="uppercase" />
+              <UInput v-model="formularioInsumo.codigo_referencia" placeholder="Ej: W2020A, T544, DR2340" class="uppercase" />
             </UFormGroup>
             <UFormGroup label="Color" required>
               <USelect
@@ -391,7 +457,7 @@ onMounted(() => {
           </div>
 
           <UFormGroup label="Descripción del Consumible" required>
-            <UInput v-model="formularioInsumo.nombre_descripcion" placeholder="Ej: Tóner HP 414A Negro" />
+            <UInput v-model="formularioInsumo.nombre_descripcion" placeholder="Ej: Tóner HP 414A / Botella Tinta Epson 544 / Drum Brother" />
           </UFormGroup>
 
           <div class="grid grid-cols-2 gap-3">

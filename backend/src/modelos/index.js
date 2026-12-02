@@ -7,6 +7,8 @@ import { EntregaInsumo } from './EntregaInsumo.js';
 import { Prestamo } from './Prestamo.js';
 import { ResiduoElectronico } from './ResiduoElectronico.js';
 import { Usuario } from './Usuario.js';
+import { Consumible } from './Consumible.js';
+import { MovimientoConsumible } from './MovimientoConsumible.js';
 
 // 1. Relaciones de Mantenimiento Preventivo (IR-SI-FO-001)
 JornadaMantenimiento.hasMany(RegistroMantenimiento, {
@@ -72,6 +74,17 @@ ResiduoElectronico.belongsTo(Activo, {
   as: 'activo'
 });
 
+// 5. Relaciones de Consumibles y Cableado por Stock
+Consumible.hasMany(MovimientoConsumible, {
+  foreignKey: 'consumible_id',
+  as: 'movimientos',
+  onDelete: 'CASCADE'
+});
+MovimientoConsumible.belongsTo(Consumible, {
+  foreignKey: 'consumible_id',
+  as: 'consumible'
+});
+
 export {
   conexionBaseDatos,
   Activo,
@@ -81,5 +94,7 @@ export {
   EntregaInsumo,
   Prestamo,
   ResiduoElectronico,
-  Usuario
+  Usuario,
+  Consumible,
+  MovimientoConsumible
 };

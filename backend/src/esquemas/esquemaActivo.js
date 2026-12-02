@@ -1,15 +1,5 @@
 import { z } from 'zod';
 
-const tiposActivoPermitidos = [
-  'SOBREMESA',
-  'LAPTOP',
-  'SERVIDOR',
-  'MONITOR',
-  'IMPRESORA',
-  'PERIFERICO',
-  'CABLE'
-];
-
 const estadosActivoPermitidos = [
   'FUNCIONAL',
   'MANTENIMIENTO',
@@ -34,9 +24,12 @@ export const esquemaCrearActivo = z.object({
       .min(2, 'El código debe tener al menos 2 caracteres (ej. V-01).')
       .max(30, 'El código no puede exceder 30 caracteres.')
       .transform((valor) => valor.toUpperCase()),
-    tipo_activo: z.enum(tiposActivoPermitidos, {
-      errorMap: () => ({ message: 'El tipo de activo seleccionado no es válido.' })
-    }),
+    tipo_activo: z
+      .string({ required_error: 'El tipo de activo es obligatorio.' })
+      .trim()
+      .min(2, 'El tipo de activo debe tener al menos 2 caracteres.')
+      .max(60, 'El tipo de activo no puede exceder 60 caracteres.')
+      .transform((valor) => valor.toUpperCase()),
     marca: z
       .string({ required_error: 'La marca es obligatoria.' })
       .trim()
@@ -52,9 +45,12 @@ export const esquemaCrearActivo = z.object({
       .trim()
       .min(2, 'El departamento es obligatorio.'),
     usuario_custodio: z
-      .string({ required_error: 'El usuario custodio es obligatorio.' })
+      .string()
       .trim()
-      .min(2, 'El nombre del custodio es obligatorio.'),
+      .optional()
+      .nullable()
+      .or(z.literal(''))
+      .transform((val) => (!val ? null : val)),
     estado: z.enum(estadosActivoPermitidos).optional().default('FUNCIONAL'),
     es_rotativo: z.boolean().optional().default(false),
     observaciones: z.string().trim().optional().nullable(),

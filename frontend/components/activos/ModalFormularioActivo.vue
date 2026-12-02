@@ -13,16 +13,46 @@ const { peticion } = usarApi();
 const { calcularEstadoGarantia } = usarGarantia();
 const notificaciones = useToast();
 const guardando = ref(false);
+const codigoEditadoManualmente = ref(false);
+const esEquipoCompartido = ref(false);
+const menuTiposAbierto = ref(false);
 
-const tiposActivo = [
+const tiposActivoBase = [
   'SOBREMESA',
   'LAPTOP',
   'SERVIDOR',
   'MONITOR',
   'IMPRESORA',
   'PERIFERICO',
+  'UPS',
+  'REGULADOR',
+  'SWITCH',
+  'ROUTER',
   'CABLE'
 ];
+
+const tiposSugeridos = ref([...tiposActivoBase]);
+
+const tiposFiltradosCombobox = computed(() => {
+  const termino = String(formulario.tipo_activo || '').trim().toUpperCase();
+  if (!termino || tiposSugeridos.value.includes(termino)) {
+    return tiposSugeridos.value;
+  }
+  const coincidencias = tiposSugeridos.value.filter((t) => t.includes(termino));
+  return coincidencias.length ? coincidencias : tiposSugeridos.value;
+});
+
+const seleccionarTipoCombobox = (tipo) => {
+  formulario.tipo_activo = tipo;
+  menuTiposAbierto.value = false;
+};
+
+const cerrarMenuTiposConRetardo = () => {
+  formulario.tipo_activo = String(formulario.tipo_activo || '').trim().toUpperCase();
+  setTimeout(() => {
+    menuTiposAbierto.value = false;
+  }, 150);
+};
 
 const estadosActivo = [
   'FUNCIONAL',
@@ -30,6 +60,33 @@ const estadosActivo = [
   'DAÑADO',
   'DESINCORPORADO'
 ];
+
+const cargarTiposActivos = async () => {
+  try {
+    const res = await peticion('/activos/tipos');
+    if (Array.isArray(res?.datos) && res.datos.length) {
+      tiposSugeridos.value = res.datos;
+    }
+  } catch {
+    tiposSugeridos.value = [...tiposActivoBase];
+  }
+};
+
+const sugerirCodigoAutomatico = async (forzar = false) => {
+  if (propiedades.activoEditar?.id) return;
+  if (codigoEditadoManualmente.value && !forzar) return;
+  const tipoNormalizado = String(formulario.tipo_activo || '').trim().toUpperCase();
+  if (tipoNormalizado.length < 2) return;
+
+  try {
+    const res = await peticion(`/activos/sugerir-codigo?tipo=${encodeURIComponent(tipoNormalizado)}`);
+    if (res?.datos?.codigo_sugerido) {
+      formulario.codigo = res.datos.codigo_sugerido;
+    }
+  } catch {
+    // Si falla la sugerencia, el usuario puede escribir el código manualmente
+  }
+};
 
 const formulario = reactive({
   codigo: '',
@@ -58,6 +115,8 @@ const formulario = reactive({
 });
 
 const reiniciarFormulario = () => {
+  codigoEditadoManualmente.value = false;
+  esEquipoCompartido.value = false;
   formulario.codigo = '';
   formulario.tipo_activo = 'SOBREMESA';
   formulario.marca = '';
@@ -86,6 +145,8 @@ watch(
   () => propiedades.activoEditar,
   (activo) => {
     if (activo) {
+      codigoEditadoManualmente.value = true;
+      esEquipoCompartido.value = !activo.usuario_custodio;
       formulario.codigo = activo.codigo || '';
       formulario.tipo_activo = activo.tipo_activo || 'SOBREMESA';
       formulario.marca = activo.marca || '';
@@ -115,6 +176,32 @@ watch(
   { immediate: true }
 );
 
+watch(
+  () => propiedades.modelValue,
+  (abierto) => {
+    if (abierto) {
+      cargarTiposActivos();
+      if (!propiedades.activoEditar?.id) {
+        codigoEditadoManualmente.value = false;
+        sugerirCodigoAutomatico(true);
+      }
+    }
+  }
+);
+
+watch(
+  () => formulario.tipo_activo,
+  () => {
+    sugerirCodigoAutomatico(false);
+  }
+);
+
+watch(esEquipoCompartido, (compartido) => {
+  if (compartido) {
+    formulario.usuario_custodio = '';
+  }
+});
+
 const vistaPreviaGarantia = computed(() =>
   calcularEstadoGarantia(formulario.fecha_compra, formulario.meses_garantia)
 );
@@ -126,9 +213,18 @@ const guardarActivo = async () => {
     const ruta = esEdicion ? `/activos/${propiedades.activoEditar.id}` : '/activos';
     const metodo = esEdicion ? 'PUT' : 'POST';
 
+    const payload = {
+      ...formulario,
+      codigo: String(formulario.codigo || '').trim().toUpperCase(),
+      tipo_activo: String(formulario.tipo_activo || '').trim().toUpperCase(),
+      usuario_custodio: esEquipoCompartido.value
+        ? null
+        : (formulario.usuario_custodio?.trim() || null)
+    };
+
     const respuesta = await peticion(ruta, {
       method: metodo,
-      body: formulario
+      body: payload
     });
 
     notificaciones.add({
@@ -184,12 +280,67 @@ const guardarActivo = async () => {
       <form class="space-y-5" @submit.prevent="guardarActivo">
         <!-- Sección 1: Identificación y Custodia -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <UFormGroup label="Código Único (QR)" required>
-            <UInput v-model="formulario.codigo" placeholder="Ej: V-01, M-05, P-01" class="uppercase" />
+          <UFormGroup label="Tipo de Activo" required>
+            <div class="relative">
+              <div class="flex gap-1">
+                <UInput
+                  v-model="formulario.tipo_activo"
+                  placeholder="Selecciona o escribe (ej: ACCESS POINT)..."
+                  class="uppercase flex-1"
+                  @focus="menuTiposAbierto = true"
+                  @input="formulario.tipo_activo = formulario.tipo_activo.toUpperCase(); menuTiposAbierto = true"
+                  @blur="cerrarMenuTiposConRetardo"
+                />
+                <UButton
+                  type="button"
+                  color="gray"
+                  variant="soft"
+                  icon="i-heroicons-chevron-down"
+                  aria-label="Mostrar categorías"
+                  @mousedown.prevent="menuTiposAbierto = !menuTiposAbierto"
+                />
+              </div>
+
+              <div
+                v-if="menuTiposAbierto"
+                class="absolute left-0 right-0 mt-1 z-50 max-h-48 overflow-y-auto rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 shadow-lg py-1"
+              >
+                <button
+                  v-for="tipo in tiposFiltradosCombobox"
+                  :key="tipo"
+                  type="button"
+                  class="w-full text-left px-3 py-1.5 text-xs font-medium hover:bg-cobalto-50 dark:hover:bg-cobalto-500/20 text-zinc-800 dark:text-zinc-200 flex items-center justify-between"
+                  @mousedown.prevent="seleccionarTipoCombobox(tipo)"
+                >
+                  <span>{{ tipo }}</span>
+                  <UIcon
+                    v-if="formulario.tipo_activo === tipo"
+                    name="i-heroicons-check"
+                    class="w-3.5 h-3.5 text-cobalto-500"
+                  />
+                </button>
+              </div>
+            </div>
           </UFormGroup>
 
-          <UFormGroup label="Tipo de Activo" required>
-            <USelect v-model="formulario.tipo_activo" :options="tiposActivo" />
+          <UFormGroup label="Código Único (QR)" required>
+            <div class="flex gap-1.5">
+              <UInput
+                v-model="formulario.codigo"
+                placeholder="Ej: UPS-001, V-01"
+                class="uppercase flex-1 font-mono"
+                @input="codigoEditadoManualmente = true"
+              />
+              <UButton
+                v-if="!activoEditar?.id"
+                type="button"
+                color="gray"
+                variant="soft"
+                icon="i-heroicons-sparkles"
+                title="Sugerir código automático"
+                @click="codigoEditadoManualmente = false; sugerirCodigoAutomatico(true)"
+              />
+            </div>
           </UFormGroup>
 
           <UFormGroup label="Estado Operativo" required>
@@ -209,11 +360,21 @@ const guardarActivo = async () => {
           </UFormGroup>
 
           <UFormGroup label="Departamento Asignado" required>
-            <UInput v-model="formulario.departamento" placeholder="Ej: Ventas, Administración, Planta" />
+            <UInput v-model="formulario.departamento" placeholder="Ej: Administración, Laboratorio IT" />
           </UFormGroup>
 
-          <UFormGroup label="Usuario Custodio" required>
-            <UInput v-model="formulario.usuario_custodio" placeholder="Nombre del trabajador responsable" />
+          <UFormGroup label="Usuario Custodio (Opcional)">
+            <UInput
+              v-model="formulario.usuario_custodio"
+              :disabled="esEquipoCompartido"
+              :placeholder="esEquipoCompartido ? 'Uso Compartido (Área)' : 'Nombre del responsable'"
+            />
+            <div class="mt-2">
+              <UCheckbox
+                v-model="esEquipoCompartido"
+                label="Equipo compartido / Infraestructura de área"
+              />
+            </div>
           </UFormGroup>
 
           <UFormGroup label="¿Equipo Rotativo (Préstamos)?">

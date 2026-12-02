@@ -11,7 +11,13 @@ export const Insumo = conexionBaseDatos.define('insumos', {
     type: DataTypes.STRING(50),
     allowNull: false,
     unique: true,
-    comment: 'Ej: W2020A, W2021A, CF230A, CRG137'
+    comment: 'Ej: W2020A, T544, DR2340'
+  },
+  tipo_insumo: {
+    type: DataTypes.STRING(40),
+    allowNull: false,
+    defaultValue: 'TÓNER',
+    comment: 'Tipo de consumible: TÓNER, TINTA, DRUM, etc.'
   },
   nombre_descripcion: {
     type: DataTypes.STRING(150),

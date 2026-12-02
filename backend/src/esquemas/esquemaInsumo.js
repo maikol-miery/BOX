@@ -5,9 +5,16 @@ const coloresPermitidos = ['BLACK', 'CYAN', 'MAGENTA', 'YELLOW'];
 export const esquemaCrearInsumo = z.object({
   cuerpo: z.object({
     codigo_referencia: z
-      .string({ required_error: 'El código del tóner o cartucho es obligatorio.' })
+      .string({ required_error: 'El código del insumo es obligatorio.' })
       .trim()
-      .min(2, 'Ingrese un código válido (ej. W2020A, CF230A).')
+      .min(2, 'Ingrese un código válido (ej. W2020A, T544, DR2340).')
+      .transform((val) => val.toUpperCase()),
+    tipo_insumo: z
+      .string({ required_error: 'El tipo de insumo es obligatorio.' })
+      .trim()
+      .min(2, 'El tipo de insumo debe tener al menos 2 caracteres.')
+      .max(40, 'El tipo de insumo no puede exceder 40 caracteres.')
+      .default('TÓNER')
       .transform((val) => val.toUpperCase()),
     nombre_descripcion: z
       .string({ required_error: 'La descripción del insumo es obligatoria.' })

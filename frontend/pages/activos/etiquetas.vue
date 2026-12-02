@@ -164,7 +164,7 @@ onMounted(() => {
           <div class="min-w-0 text-left">
             <p class="text-[7px] font-black uppercase text-cobalto-600 leading-none">RODANOL</p>
             <p class="text-xs font-black font-mono text-zinc-950 leading-tight">{{ activo.codigo }}</p>
-            <p class="text-[7px] font-bold text-zinc-600 truncate">{{ activo.tipo_activo }}</p>
+            <p class="text-[7px] font-bold text-zinc-600 truncate">{{ activo.tipo_activo }} · {{ activo.modelo }}</p>
           </div>
         </div>
 
@@ -178,7 +178,7 @@ onMounted(() => {
           <div class="min-w-0 text-right">
             <p class="text-[7px] font-black uppercase text-cobalto-600 leading-none">RODANOL</p>
             <p class="text-xs font-black font-mono text-zinc-950 leading-tight">{{ activo.codigo }}</p>
-            <p class="text-[7px] font-bold text-zinc-600 truncate">{{ activo.tipo_activo }}</p>
+            <p class="text-[7px] font-bold text-zinc-600 truncate">{{ activo.tipo_activo }} · {{ activo.modelo }}</p>
           </div>
           <img
             v-if="imagenesQr[activo.codigo]"

@@ -27,8 +27,11 @@ const emitir = defineEmits(['update:modelValue']);
               <h3 class="font-bold text-zinc-950 dark:text-white text-base">
                 Hoja de Vida — {{ activo.tipo_activo }} {{ activo.marca }} {{ activo.modelo }}
               </h3>
-              <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                Custodio: {{ activo.usuario_custodio }} | {{ activo.departamento }}
+              <p class="text-xs text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-1.5">
+                <span>Custodio:</span>
+                <span v-if="activo.usuario_custodio" class="font-medium text-zinc-800 dark:text-zinc-200">{{ activo.usuario_custodio }}</span>
+                <UBadge v-else color="gray" variant="subtle" size="xs">Uso Compartido (Área)</UBadge>
+                <span>| {{ activo.departamento }}</span>
               </p>
             </div>
           </div>

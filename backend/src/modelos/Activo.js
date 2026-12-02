@@ -14,15 +14,7 @@ export const Activo = conexionBaseDatos.define('activos', {
     comment: 'Código único de inventario (ej. V-01, M-05, P-01)'
   },
   tipo_activo: {
-    type: DataTypes.ENUM(
-      'SOBREMESA',
-      'LAPTOP',
-      'SERVIDOR',
-      'MONITOR',
-      'IMPRESORA',
-      'PERIFERICO',
-      'CABLE'
-    ),
+    type: DataTypes.STRING(60),
     allowNull: false
   },
   marca: {
@@ -49,7 +41,7 @@ export const Activo = conexionBaseDatos.define('activos', {
   },
   usuario_custodio: {
     type: DataTypes.STRING(120),
-    allowNull: false
+    allowNull: true
   },
   estado: {
     type: DataTypes.ENUM(
